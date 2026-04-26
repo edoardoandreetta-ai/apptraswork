@@ -1,0 +1,74 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2487.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">import React, { useState } from 'react';</p>
+<p class="p2"><br></p>
+<p class="p1">const reasons = ['Installazione','Manutenzione','Assistenza','Sopralluogo','Altro'];</p>
+<p class="p1">const rates = { base:18.09, ot:22.62, sat:27.14, sun:22.62 };</p>
+<p class="p1">const tripVals = { km200:5.16, over200:10.33, before7:4.65, after20:4.65, night:15.49 };</p>
+<p class="p2"><br></p>
+<p class="p1">function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }</p>
+<p class="p1">function euro(n){ return Number(n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'}); }</p>
+<p class="p1">function mins(t){ if(!t || !String(t).includes(':')) return null; const [h,m]=String(t).split(':').map(Number); return h*60+m; }</p>
+<p class="p1">function calcHours(r){ const s=mins(r.start), e=mins(r.end), ps=mins(r.pauseStart), pe=mins(r.pauseEnd); if(s==null||e==null) return 0; let total=e-s; if(ps!=null&amp;&amp;pe!=null&amp;&amp;pe&gt;ps) total-=pe-ps; return Math.max(0,total/60); }</p>
+<p class="p1">function newRow(){ return { client:'', reason:reasons[0], start:'', pauseStart:'', pauseEnd:'', end:'', km:'', trip:{km200:false,over200:false,before7:false,after20:false,night:false}}; }</p>
+<p class="p1">function buildRows(y,m){ return Array.from({length:daysInMonth(y,m)}, ()=&gt;newRow()); }</p>
+<p class="p1">function summary(rows,y,m){ const out={hours:0,pay:0,trip:0,km:0}; rows.forEach((r,i)=&gt;{ const wd=new Date(y,m,i+1).getDay(); const h=calcHours(r); let pay=0; if(wd===6) pay=h*rates.sat; else if(wd===0) pay=h*rates.sun; else pay=Math.min(h,8)*rates.base + Math.max(0,h-8)*rates.ot; let trip=0; Object.keys(r.trip).forEach(k=&gt;{ if(r.trip[k]) trip+=tripVals[k]; }); out.hours+=h; out.pay+=pay; out.trip+=trip; out.km+=Number(r.km||0); }); return out; }</p>
+<p class="p2"><br></p>
+<p class="p1">export default function App(){</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const now=new Date();</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const year=now.getFullYear();</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const month=now.getMonth();</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const [rows,setRows]=useState(()=&gt;buildRows(year,month));</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const sum=summary(rows,year,month);</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const setField=(i,key,val)=&gt;setRows(prev=&gt;prev.map((r,x)=&gt;x===i?{...r,[key]:val}:r));</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const toggle=(i,key)=&gt;setRows(prev=&gt;prev.map((r,x)=&gt;x===i?{...r,trip:{...r.trip,[key]:!r.trip[key]}}:r));</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const nowTime=()=&gt;new Date().toTimeString().slice(0,5);</p>
+<p class="p1"><span class="Apple-converted-space"> </span>const exportCsv=()=&gt;{ let txt='Data;Cliente;Motivo;Ore;KM;Trasferte\n'; rows.forEach((r,i)=&gt;{ let tr=0; Object.keys(r.trip).forEach(k=&gt;{if(r.trip[k]) tr+=tripVals[k];}); txt+=`${i+1}/${month+1}/${year};${r.client};${r.reason};${calcHours(r).toFixed(2)};${r.km||0};${tr.toFixed(2)}\n`;}); const blob=new Blob([txt],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='timbrature.csv'; a.click(); };</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space"> </span>return &lt;div style={{fontFamily:'sans-serif',padding:20,maxWidth:1200,margin:'0 auto'}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>&lt;h1&gt;Timbrature Aziendali&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>&lt;button onClick={exportCsv}&gt;Export CSV&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>&lt;div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10,margin:'16px 0'}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;Ore Totali: {sum.hours.toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;KM Totali: {sum.km}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;Compenso: {euro(sum.pay)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;Trasferte: {euro(sum.trip)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>{rows.map((r,i)=&gt;{ const wd=new Date(year,month,i+1).getDay(); const fest=wd===0||wd===6; const label=wd===6?'Sabato':wd===0?'Domenica':''; return &lt;div key={i} style={{border:'1px solid #ddd',padding:12,borderRadius:12,marginBottom:12,background:fest?'#fff7ed':'white'}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div&gt;&lt;strong&gt;Giorno {i+1} {label}&lt;/strong&gt;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:8,marginTop:8}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input placeholder='Cliente' value={r.client} onChange={e=&gt;setField(i,'client',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;select value={r.reason} onChange={e=&gt;setField(i,'reason',e.target.value)}&gt;{reasons.map(v=&gt;&lt;option key={v} value={v}&gt;{v}&lt;/option&gt;)}&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input placeholder='KM' value={r.km} onChange={e=&gt;setField(i,'km',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input type='time' value={r.start} onChange={e=&gt;setField(i,'start',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input type='time' value={r.pauseStart} onChange={e=&gt;setField(i,'pauseStart',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input type='time' value={r.pauseEnd} onChange={e=&gt;setField(i,'pauseEnd',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;input type='time' value={r.end} onChange={e=&gt;setField(i,'end',e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={()=&gt;setField(i,'start',nowTime())}&gt;Inizio lavoro&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={()=&gt;setField(i,'pauseStart',nowTime())}&gt;Inizio pausa&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={()=&gt;setField(i,'pauseEnd',nowTime())}&gt;Fine pausa&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;button onClick={()=&gt;setField(i,'end',nowTime())}&gt;Fine lavoro&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{Object.keys(tripVals).map(k=&gt;&lt;button key={k} onClick={()=&gt;toggle(i,k)} style={{background:r.trip[k]?'#111':'#eee',color:r.trip[k]?'#fff':'#000'}}&gt;{k}&lt;/button&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style={{marginTop:8}}&gt;Ore lavorate: {calcHours(r).toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">   </span>&lt;/div&gt;; })}</p>
+<p class="p1"><span class="Apple-converted-space"> </span>&lt;/div&gt;;</p>
+<p class="p1">}</p>
+</body>
+</html>
